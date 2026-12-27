@@ -284,7 +284,10 @@
   // text vs ink undo tracking
   let lastText = null, lastKind = null;
   Book.hooks.lastText = (el, pid) => { lastText = { el, pid }; };
-  Book.hooks.edited = (pid, f, kind) => { lastKind = 'field'; if (lastText && lastText.el.dataset.key === pid + '|' + f) lastKind = 'text'; };
+  let editCount = 0;
+  Book.hooks.edited = (pid, f, kind) => {
+    if (++editCount % 10 === 1) { localStorage.setItem('d27-edits', +(localStorage.getItem('d27-edits') || 0) + 1); if (editCount === 1) protectStorage(); }
+    lastKind = 'field'; if (lastText && lastText.el.dataset.key === pid + '|' + f) lastKind = 'text'; };
   Ink.onChange = () => { lastKind = 'ink'; };
   function doUndo(redo) {
     if (lastKind === 'text' && lastText && lastText.el.isConnected) {
@@ -397,6 +400,7 @@
     $('pinStatus').textContent = pin ? '🔒 PIN protection is on. Your entries are encrypted.' : 'No PIN set — anyone using this device can open your diary.';
     $('setPinBtn').textContent = pin ? 'Change PIN' : 'Set PIN';
     $('removePinBtn').hidden = !pin; $('lockNowBtn').hidden = !pin;
+    storageStatus();
     $('offlineHint').textContent = ('serviceWorker' in navigator && navigator.serviceWorker.controller) ? '✓ Ready to work offline.' : 'Offline support activates after the first load over http(s).';
   }
   $('setName').addEventListener('input', e => { Store.setField('global', 'name', e.target.value); Book.sync('global', 'name'); });
@@ -440,6 +444,7 @@
     a.download = `my-diary-2027-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    localStorage.setItem('d27-last-backup', Date.now()); localStorage.setItem('d27-edits', 0);
     toast('Backup downloaded. Keep it somewhere safe — it is not encrypted.');
   });
   $('restoreBtn').addEventListener('click', () => { $('restoreFile').value = ''; $('restoreFile').click(); });
@@ -562,11 +567,55 @@
     const last = localStorage.getItem('d27-last');
     const li = last != null ? Diary.indexOf(last) : null;
     Book.cur = li ?? 0;
+    const now = new Date(), todayKey = now.toDateString();
+    if (now.getFullYear() === Diary.Y && localStorage.getItem('d27-opened') !== todayKey) {
+      Book.cur = Diary.indexOf(Diary.dayId(now.getMonth(), now.getDate()));   // a new day: open today's page
+    }
+    localStorage.setItem('d27-opened', todayKey);
     Book.hooks.ready = () => started;
     Book.layout();
     if (!document.getElementById('sideR').firstChild) Book.render();
     syncToolUI();
     document.body.classList.add('ready');
+    protectStorage();
+    setTimeout(backupReminder, 4000);
+  }
+
+  /* ============ keeping data safe on phones ============ */
+  // Ask the browser to never auto-clear this diary's storage (Safari / Chrome may evict site data otherwise).
+  async function protectStorage() {
+    try {
+      if (!navigator.storage || !navigator.storage.persist) return false;
+      if (await navigator.storage.persisted()) return true;
+      return await navigator.storage.persist();
+    } catch { return false; }
+  }
+  async function storageStatus() {
+    const el = $('storageHint'); if (!el) return;
+    let txt = '';
+    try {
+      const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+      const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+      txt = persisted ? '🔒 Storage is protected — the browser will not clear your diary automatically.'
+        : standalone ? '✓ Installed app — your diary is kept on this device.'
+        : '⚠ The browser may clear website data (Safari does after 7 days without a visit). Install the app to your Home Screen and keep regular backups.';
+      if (navigator.storage && navigator.storage.estimate) {
+        const { usage } = await navigator.storage.estimate();
+        if (usage) txt += ` Using ${(usage / 1048576).toFixed(1)} MB.`;
+      }
+    } catch {}
+    const lb = localStorage.getItem('d27-last-backup');
+    txt += lb ? ` Last backup: ${new Date(+lb).toLocaleDateString()}.` : ' No backup downloaded yet.';
+    el.textContent = txt;
+  }
+  function backupReminder() {
+    const edits = +(localStorage.getItem('d27-edits') || 0);
+    const lb = +(localStorage.getItem('d27-last-backup') || 0);
+    const weekOld = Date.now() - lb > 7 * 864e5;
+    if (edits >= 3 && weekOld && sessionStorage.getItem('d27-reminded') !== '1') {
+      sessionStorage.setItem('d27-reminded', '1');
+      toast('💾 Tip: download a backup in Settings so your diary is safe even if this phone is lost.', 6000);
+    }
   }
   function applyCurrencyLabels() { document.querySelectorAll('.cur').forEach(c => c.textContent = '(' + Diary.currency.trim() + ')'); }
 

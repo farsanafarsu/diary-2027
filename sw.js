@@ -1,5 +1,5 @@
 /* My Diary 2027 — service worker: offline app shell + cached fonts */
-const VERSION = 'diary2027-v1';
+const VERSION = 'diary2027-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css', './js/store.js', './js/pages.js', './js/ink.js', './js/book.js', './js/app.js',
