@@ -147,6 +147,7 @@ const Diary = (() => {
     add('cover', 'cover', 'Front cover', { section: 'Start' });
     add('belongs', 'belongs', 'This diary belongs to…', { section: 'Start' });
     add('personal', 'personal', 'Personal information', { section: 'Start' });
+    add('contents', 'contents', 'Contents', { section: 'Start' });
     add('year', 'yearcal', '2027 yearly calendar', { section: 'Start' });
     add('vision', 'vision', '2027 vision board', { section: 'Start' });
     add('goals', 'yeargoals', 'My yearly goals', { section: 'Start' });
@@ -175,14 +176,19 @@ const Diary = (() => {
           week++;
           const mon = new Date(Y, m, d - ((dt.getDay() + 6) % 7));
           const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
-          add(`w-${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`, 'weekly',
-            `Week ${week} · ${fmtShort(mon)} – ${fmtShort(sun)}`, { m, section: M, week, mon });
+          const wid = `w-${mon.getFullYear()}-${pad(mon.getMonth() + 1)}-${pad(mon.getDate())}`;
+          const wt = `Week ${week} · ${fmtShort(mon)} – ${fmtShort(sun)}`;
+          // a two-page weekly spread keeps every day planner on the left and its diary page on the right
+          add(wid, 'weekly', wt, { m, section: M, week, mon, half: 0 });
+          add(wid + '-b', 'weekly', wt + ' (continued)', { m, section: M, week, mon, half: 1 });
         }
         add(dayId(m, d), 'day', longDate(m, d), { m, d, section: M, doy: doy(m, d), week });
+        add(dayId(m, d) + '-j', 'journal', `Dear Diary · ${longDate(m, d)}`, { m, d, section: M, doy: doy(m, d), week });
       }
       add(`m${m}-refl`, 'reflection', `${M} reflection`, o);
       add(`m${m}-lined`, 'lined', `${M} notes (lined)`, o);
       add(`m${m}-dotted`, 'dotted', `${M} notes (dotted)`, o);
+      add(`m${m}-mem`, 'monthmem', `${M} memories`, o);
     }
 
     for (let i = 1; i <= 4; i++) add(`memories-${i}`, 'memories', `Memories & photo album ${['I', 'II', 'III', 'IV'][i - 1]}`, { section: 'End', n: i });
@@ -513,12 +519,15 @@ const Diary = (() => {
       const dayBox = (dt, i) => {
         const in27 = dt.getFullYear() === Y;
         const label = `${DOW[dt.getDay()]} <small>${fmtShort(dt)}</small>`;
-        return `<section class="box wk"><h4>${in27 ? `<a data-go="${dayId(dt.getMonth(), dt.getDate())}">${label} ›</a>` : label}</h4>${lines(`d${i}_`, 3)}</section>`;
+        return `<section class="box wk"><h4>${in27 ? `<a data-go="${dayId(dt.getMonth(), dt.getDate())}">${label} ›</a>` : label}</h4>${lines(`d${i}_`, 4)}</section>`;
       };
-      return head(`Week ${p.week}`, `${fmtShort(days[0])} – ${fmtShort(days[6])} ${days[6].getFullYear()}`) + `
+      const range = `${fmtShort(days[0])} – ${fmtShort(days[6])} ${days[6].getFullYear()}`;
+      if (p.half === 0) return head(`Week ${p.week}`, range) + `
         <label class="lbl-row"><span>Focus</span>${inp('focus', 'this week I will…')}</label>
-        <div class="week-grid">${days.map(dayBox).join('')}${box('To-do this week', todo('t', 4), 'wk')}</div>
-        ${box('Notes', area('notes', 2))}`;
+        <div class="week-grid one">${days.slice(0, 4).map((dt, i) => dayBox(dt, i)).join('')}</div>`;
+      return head(`Week ${p.week}`, 'weekend & wrap-up') + `
+        <div class="week-grid one">${days.slice(4).map((dt, i) => dayBox(dt, i + 4)).join('')}</div>
+        <div class="grid2">${box('To-do this week', todo('t', 4))}${box('Notes', area('notes', 3))}</div>`;
     },
   };
 
@@ -547,13 +556,53 @@ const Diary = (() => {
         ${box('To-do', todo('t', 5))}
       </div>
       ${box('Schedule', `<div class="sched">${hours.join('')}</div>`)}
-      ${box('Dear diary…', area('entry', 12, 'Write about your day…', 'entry'))}
+      ${box(`Today in brief <a class="jn-link" data-go="${dayId(p.m, p.d)}-j">Write the full story ›</a>`, area('entry', 6, 'A few lines about your day…', 'entry'))}
       <div class="grid2">
         ${box('Grateful for', numbered('gr', 3))}
         ${box('Water & sleep', counter('water', 8, 'water', '') + `<label class="lbl-row sleep"><span>Slept</span>${inp('sleep', 'hrs', 'small', 'number')}<span>hours</span></label>`)}
       </div>
       ${box('Photos & stickers', `<div class="drop-zone"><button type="button" class="chip" data-insert="image">＋ Photo</button><button type="button" class="chip" data-insert="sticker">✿ Sticker</button><button type="button" class="chip" data-insert="note">✎ Sticky note</button></div>`, 'photos')}
       ${box("Tomorrow's reminders", todo('rm', 3))}`;
+    },
+  };
+
+  T.contents = {
+    render: () => {
+      const link = (id, t) => `<a class="ct-l" data-go="${id}"><span>${t}</span><i>${index.get(id)}</i></a>`;
+      const start = pages.filter(x => x.section === 'Start' && !['cover', 'contents'].includes(x.type));
+      const end = pages.filter(x => x.section === 'End' && !['backcover', 'endpaper'].includes(x.type));
+      return head('Contents', 'tap any line to turn to it') + `
+        <div class="grid2">
+          ${box('The beginning', start.map(x => link(x.id, x.title)).join(''))}
+          ${box('End of the year', end.map(x => link(x.id, x.title)).join(''))}
+        </div>
+        ${box('Months', `<div class="ct-months">${MONTHS.map((M, m) => `<a class="ct-m" style="--mc:${COLORS[m]}" data-go="m${m}-cal"><b class="hand">${M}</b><i>p. ${index.get(`m${m}-cal`)}</i></a>`).join('')}</div>`)}
+        <p class="hint-sm">Each day has two pages: a planner, then a full “Dear Diary” page for writing.</p>`;
+    },
+  };
+
+  T.monthmem = {
+    render: p => head(`${MONTHS[p.m]} memories`, 'the moments I want to keep') + `
+      <div class="album">${Array.from({ length: 2 }, (_, i) => `<figure class="polaroid r${i}">${photo('ph' + i)}${inp('cap' + i, 'caption', 'hand cap')}</figure>`).join('')}</div>
+      ${box(`My favourite memory of ${MONTHS[p.m]}`, area('fav', 5))}
+      ${box('Places · people · firsts', area('firsts', 3))}`,
+  };
+
+  T.journal = {
+    cls: 'notes-page journal-page',
+    render: p => {
+      const dt = new Date(Y, p.m, p.d);
+      return `
+      <header class="jn-head">
+        <a class="jn-back" data-go="${dayId(p.m, p.d)}" title="Back to the day planner">‹ ${p.d} ${MON3[p.m]}</a>
+        <div class="jn-titles">
+          <h1 class="hand">Dear Diary</h1>
+          <span class="serif-i">${DOW[dt.getDay()]}, ${p.d} ${MONTHS[p.m]} ${Y}</span>
+        </div>
+      </header>
+      <label class="lbl-row"><span>Today's title</span>${inp('title', 'give today a name…', 'hand')}</label>
+      <textarea class="lined fill journal" data-f="story" rows="24" placeholder="What happened today? Who did you meet, what did you feel, what do you want to remember…"></textarea>
+      <label class="lbl-row jn-best"><span>Best moment</span>${inp('best', '', 'hand')}</label>`;
     },
   };
 
@@ -618,6 +667,7 @@ const Diary = (() => {
   let currency = '$';
   function money(v) { return currency + (Math.round(v * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
   function hasContent(id) {
+    if (id.startsWith('d-') && !id.endsWith('-j') && hasContent(id + '-j')) return true;
     const r = Store.peek(id);
     if (!r) return false;
     return Object.keys(r.f || {}).some(k => k !== 'mood' && k !== 'weather' && k !== 'water' && k !== 'sleep') || (r.ink && r.ink.length) || (r.items && r.items.length);

@@ -14,13 +14,14 @@ npx serve .
 
 Open <http://localhost:8080>. To install it, use the browser's **Install app** option (or **Settings → Install app**). On iPhone or iPad, use **Share → Add to Home Screen**.
 
-## What's inside (550 pages)
+## What's inside (981 pages)
 
 | Section | Pages |
 |---|---|
-| Beginning | Gold-embossed front cover with your name · This diary belongs to · Personal information · 2027 yearly calendar · Vision board · Yearly goals · New Year resolutions · Important dates & birthdays (2) · Bucket list · Year in pixels (mood) · Savings tracker · Books · Movies & shows |
-| Every month | Monthly calendar · Goals & priorities · Habit tracker · Mood, water & sleep tracker · Expense tracker · Gratitude journal · Weekly planners · **every daily page** · Monthly reflection · Lined notes · Dotted notes |
-| Daily pages (365) | Date, weekday, day-of-year & week · Daily quote · Weather · Mood · Top 3 priorities · To-do checkboxes · Hourly schedule (6am–10pm) · Lined diary area · Gratitude · Water glasses & sleep · Photos & stickers · Tomorrow's reminders |
+| Beginning | Gold-embossed front cover with your name · This diary belongs to · Personal information · Contents · 2027 yearly calendar · Vision board · Yearly goals · New Year resolutions · Important dates & birthdays (2) · Bucket list · Year in pixels (mood) · Savings tracker · Books · Movies & shows |
+| Every month | Monthly calendar · Goals & priorities · Habit tracker · Mood, water & sleep tracker · Expense tracker · Gratitude journal · Two-page weekly planners · **two pages for every day** · Monthly reflection · Lined notes · Dotted notes · Monthly memories |
+| Daily planner (365) | Date, weekday, day-of-year & week · Daily quote · Weather · Mood · Top 3 priorities · To-do checkboxes · Hourly schedule (6am–10pm) · Today in brief · Gratitude · Water glasses & sleep · Photos & stickers · Tomorrow's reminders |
+| Dear Diary page (365) | A full lined page for each day: title of the day, your whole story, best moment. In the open-book view it faces that day's planner. |
 | End of the year | Memories & photo album (4) · Notes · Your extra notes pages · Year-end reflection · 2028 planner · Letter to future me · Back cover |
 
 Moods, water and sleep you enter on a daily page also show up on the monthly tracker, the Year in Pixels page and the calendars, and the reverse.
